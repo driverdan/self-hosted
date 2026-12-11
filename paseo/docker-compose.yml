@@ -1,0 +1,13 @@
+services:
+  paseo:
+    image: ghcr.io/getpaseo/paseo:latest
+    container_name: paseo
+    restart: unless-stopped
+    ports:
+      - "6767:6767"
+    environment:
+      PASEO_PASSWORD: ${PASEO_PASSWORD}
+      PASEO_HOSTNAMES: ${PASEO_HOSTNAMES}
+    volumes:
+      - ./paseo-home:/home/paseo
+      - ./workspace:/workspace
