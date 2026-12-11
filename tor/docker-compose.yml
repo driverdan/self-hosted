@@ -2,7 +2,7 @@ services:
   tor-relay:
     image: ilshidur/tor-relay
     environment:
-      - TZ=America/NewYork
+      - TZ=America/New_York
       - RELAY_TYPE=bridge
       - TOR_Nickname=${TOR_NICKNAME}
       - TOR_RelayBandwidthRate="100 MBytes"
