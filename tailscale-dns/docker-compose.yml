@@ -1,0 +1,19 @@
+# Split DNS for Tailscale clients: answers *.h.driverdan.com with canuck's
+# Tailscale IP, while public DNS keeps pointing at the public IP.
+#
+# In the Tailscale admin console (DNS > Nameservers), add 100.66.31.51 as a
+# custom nameserver restricted to h.driverdan.com.
+services:
+  coredns:
+    image: coredns/coredns:latest
+    container_name: tailscale-dns
+    restart: unless-stopped
+    command: -conf /Corefile
+    environment:
+      - TZ=America/New_York
+    volumes:
+      - ./Corefile:/Corefile:ro
+    # Tailscale address only, so this is never exposed as a public resolver.
+    ports:
+      - "100.66.31.51:53:53/udp"
+      - "100.66.31.51:53:53/tcp"
