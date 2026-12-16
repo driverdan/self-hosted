@@ -1,0 +1,45 @@
+# Reverse proxy for the other stacks' web UIs.
+#
+# Routes live in ./dynamic/services.yml (file provider), not in Docker labels, so
+# no other stack has to change and host-network services (homeassistant, plex)
+# work the same way as everything else. Traefik reaches each service through its
+# published host port via host.docker.internal.
+#
+# Every service is served at https://<name>.${DOMAIN} with one wildcard Let's
+# Encrypt cert obtained through a Cloudflare DNS-01 challenge. Point *.${DOMAIN}
+# (and ${DOMAIN}) at this host, e.g. canuck's Tailscale IP or a pihole local DNS
+# record.
+services:
+  traefik:
+    image: traefik:v3
+    container_name: traefik
+    restart: unless-stopped
+    command:
+      - --providers.file.directory=/etc/traefik/dynamic
+      - --providers.file.watch=true
+      - --log.level=INFO
+      - --api.dashboard=true
+      - --accesslog=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --entrypoints.websecure.http.tls.certresolver=letsencrypt
+      - --entrypoints.websecure.http.tls.domains[0].main=${DOMAIN}
+      - --entrypoints.websecure.http.tls.domains[0].sans=*.${DOMAIN}
+      - --certificatesresolvers.letsencrypt.acme.email=${ACME_EMAIL}
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.provider=cloudflare
+      - --certificatesresolvers.letsencrypt.acme.dnschallenge.resolvers=1.1.1.1:53,1.0.0.1:53
+    environment:
+      - TZ=America/New_York
+      - DOMAIN=${DOMAIN}
+      - CF_DNS_API_TOKEN=${CF_DNS_API_TOKEN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./dynamic:/etc/traefik/dynamic:ro
+      - ./letsencrypt:/letsencrypt
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

@@ -1,0 +1,107 @@
+# Routes for every web UI in this repo. Traefik renders this file as a Go
+# template, so DOMAIN comes from the container environment.
+#
+# To add a service: add a `"<subdomain>" "<host port>"` pair to $ports.
+# Backends are reached on the host's published ports, so a service must publish
+# its port (or use network_mode: host) for its route to work.
+{{ $domain := env "DOMAIN" }}
+{{ $host := "http://host.docker.internal" }}
+{{ $ports := dict
+  "warrior"     "8001"
+  "bookstack"   "6875"
+  "dockhand"    "8002"
+  "homarr"      "7575"
+  "zigbee2mqtt" "8081"
+  "zwave"       "8091"
+  "immich"      "2283"
+  "localdash"   "8010"
+  "radarr"      "7878"
+  "sonarr"      "8989"
+  "lidarr"      "8686"
+  "prowlarr"    "9696"
+  "nzbget"      "6789"
+  "plex"        "32400"
+  "paperless"   "8000"
+  "paseo"       "6767"
+  "pihole"      "81"
+  "vikunja"     "3456"
+}}
+{{/* Reachable from any IP. Everything else is limited to internal-only below. */}}
+{{ $public := list "immich" }}
+
+http:
+  routers:
+{{- range $name, $port := $ports }}
+    {{ $name }}:
+      rule: "Host(`{{ $name }}.{{ $domain }}`)"
+      entryPoints: [websecure]
+      service: {{ $name }}
+      {{- $mw := list }}
+      {{- if not (has $name $public) }}{{ $mw = append $mw "internal-only" }}{{ end }}
+      {{- if eq $name "pihole" }}{{ $mw = append $mw "pihole-admin" }}{{ end }}
+      middlewares: [{{ join ", " $mw }}]
+{{- end }}
+    # Second public name for Immich. It's outside *.DOMAIN, so it needs its own cert.
+    immich-photos:
+      rule: "Host(`photos.driverdan.com`)"
+      entryPoints: [websecure]
+      service: immich
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: photos.driverdan.com
+    ha:
+      rule: "Host(`ha.{{ $domain }}`)"
+      entryPoints: [websecure]
+      service: ha
+      middlewares: [internal-only]
+    unifi:
+      rule: "Host(`unifi.{{ $domain }}`)"
+      entryPoints: [websecure]
+      service: unifi
+      middlewares: [internal-only]
+    traefik:
+      rule: "Host(`traefik.{{ $domain }}`)"
+      entryPoints: [websecure]
+      service: api@internal
+      middlewares: [internal-only]
+
+  services:
+{{- range $name, $port := $ports }}
+    {{ $name }}:
+      loadBalancer:
+        servers:
+          - url: "{{ $host }}:{{ $port }}"
+{{- end }}
+    # Home Assistant serves HTTPS itself, with a cert for its Tailscale name.
+    ha:
+      loadBalancer:
+        serversTransport: insecure
+        servers:
+          - url: "https://host.docker.internal:8123"
+    # UniFi only serves its UI over HTTPS with a self-signed cert.
+    unifi:
+      loadBalancer:
+        serversTransport: insecure
+        servers:
+          - url: "https://host.docker.internal:8443"
+
+  middlewares:
+    # Keep the LAN range exact and never add Docker's own ranges (172.16.0.0/12,
+    # 192.168.16.0/20 and up): relayed outside traffic can appear to come from them.
+    internal-only:
+      ipAllowList:
+        rejectStatusCode: 404   # don't reveal that the service exists
+        sourceRange:
+          - 192.168.8.0/24        # LAN
+          - 100.64.0.0/10         # Tailscale IPv4
+          - fd7a:115c:a1e0::/48   # Tailscale IPv6
+    # Pi-hole's UI lives under /admin; send the bare host there.
+    pihole-admin:
+      redirectRegex:
+        regex: "^https://pihole\\.[^/]+/?$"
+        replacement: "https://pihole.{{ $domain }}/admin/"
+
+  serversTransports:
+    insecure:
+      insecureSkipVerify: true
