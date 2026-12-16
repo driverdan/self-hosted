@@ -15,7 +15,7 @@ Each top-level directory is one independent stack:
 
 Exceptions: `immich/example.env` (upstream's name), `homeassistant/.env-example`, and `pihole/fix_ubunti.sh` (one-off host fix that frees port 53 from systemd-resolved).
 
-Stacks: archiveteam-warrior, bookstack, dockhand, homarr, home-automation (Wyoming piper/whisper/openwakeword), homeassistant (HA + mosquitto + zigbee2mqtt + zwave-js-ui), immich, isponsorblocktv, localdash, media (*arr + nzbget + plex), paperless-ngx, paseo, pihole, tailscale-dns (CoreDNS split DNS), tor, traefik, unifi, vikunja.
+Stacks: archiveteam-warrior, bookstack, cloudflare-ddns, dockhand, homarr, home-automation (Wyoming piper/whisper/openwakeword), homeassistant (HA + mosquitto + zigbee2mqtt + zwave-js-ui), immich, isponsorblocktv, localdash, media (*arr + nzbget + plex), paperless-ngx, paseo, pihole, tailscale-dns (CoreDNS split DNS), tor, traefik, unifi, vikunja.
 
 ## Usage
 
@@ -46,7 +46,7 @@ Files are written for specific machines and contain absolute paths and device ID
 - Media paths: `/media/Media`, `/media/TV`, `/media/Music`, `/media/Old Movies`, `/media/Files/paperless-ngx/...`, `/home/dan/downloads`, `/home/dan/tls-certs`.
 - USB radios in homeassistant are mapped via `/dev/serial/by-id/...`; plex uses `/dev/dri` for hardware transcoding.
 - Hostnames like `canuck` and `busstation` are Tailscale machines (see `homarr` `extra_hosts`, `vikunja` public URL).
-- `network_mode: host`: homeassistant, plex, isponsorblocktv.
+- `network_mode: host`: homeassistant, plex, isponsorblocktv, cloudflare-ddns.
 - Docker socket mounted: dockhand, homarr.
 - traefik routes `<name>.${DOMAIN}` to each web UI's published host port via `host.docker.internal` (file provider, `traefik/dynamic/services.yml`). When adding a stack with a web UI or changing a web port, update that file too.
 - tailscale-dns answers `*.h.driverdan.com` with canuck's Tailscale IP, for Tailscale clients only (split DNS set in the Tailscale admin console). The domain must match traefik's `DOMAIN`.

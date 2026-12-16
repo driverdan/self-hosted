@@ -1,0 +1,22 @@
+# Keeps public Cloudflare DNS records pointed at the home IP. Checks every 5
+# minutes and updates the records only when the IP changes.
+services:
+  cloudflare-ddns:
+    image: favonia/cloudflare-ddns:1
+    container_name: cloudflare-ddns
+    restart: unless-stopped
+    network_mode: host
+    user: "1000:1000"
+    read_only: true
+    cap_drop:
+      - all
+    # Don't add no-new-privileges: canuck runs snap Docker, whose AppArmor profile
+    # then blocks the container from executing its entrypoint.
+    environment:
+      - TZ=America/New_York
+      - CLOUDFLARE_API_TOKEN=${CLOUDFLARE_API_TOKEN}
+      - DOMAINS=${DOMAINS}
+      # Only applies to records it creates; existing ones keep their setting.
+      - PROXIED=false
+      # IPv4 only; AAAA records are left alone.
+      - IP6_PROVIDER=none
