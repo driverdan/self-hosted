@@ -60,6 +60,11 @@ http:
       entryPoints: [websecure]
       service: unifi
       middlewares: [internal-only]
+    openwebui:
+      rule: "Host(`openwebui.{{ $domain }}`)"
+      entryPoints: [websecure]
+      service: openwebui
+      middlewares: [internal-only]
     traefik:
       rule: "Host(`traefik.{{ $domain }}`)"
       entryPoints: [websecure]
@@ -85,6 +90,11 @@ http:
         serversTransport: insecure
         servers:
           - url: "https://host.docker.internal:8443"
+    # Open WebUI runs on another LAN machine, not this host.
+    openwebui:
+      loadBalancer:
+        servers:
+          - url: "http://192.168.8.125:3000"
 
   middlewares:
     # Applied to every router via the websecure entrypoint (docker-compose.yml).
