@@ -19,7 +19,11 @@ services:
       - --providers.file.watch=true
       - --log.level=INFO
       - --api.dashboard=true
-      - --accesslog=false
+      # Errors only: this log exists for fail2ban on the host (jail traefik-abuse).
+      # Traefik doesn't rotate it; use logrotate with copytruncate.
+      - --accesslog=true
+      - --accesslog.filepath=/var/log/traefik/access.log
+      - --accesslog.filters.statuscodes=400-599
       - --entrypoints.web.address=:80
       - --entrypoints.web.http.redirections.entrypoint.to=websecure
       - --entrypoints.web.http.redirections.entrypoint.scheme=https
@@ -41,5 +45,6 @@ services:
     volumes:
       - ./dynamic:/etc/traefik/dynamic:ro
       - ./letsencrypt:/letsencrypt
+      - ./logs:/var/log/traefik
     extra_hosts:
       - "host.docker.internal:host-gateway"
