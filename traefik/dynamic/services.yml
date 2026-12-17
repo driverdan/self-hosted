@@ -87,6 +87,23 @@ http:
           - url: "https://host.docker.internal:8443"
 
   middlewares:
+    # Applied to every router via the websecure entrypoint (docker-compose.yml).
+    # Text types only: media is already compressed, and event streams must not
+    # be buffered.
+    compress:
+      compress:
+        includedContentTypes:
+          - text/html
+          - text/css
+          - text/plain
+          - text/javascript
+          - application/javascript
+          - application/json
+          - application/xml
+          - text/xml
+          - image/svg+xml
+          - application/wasm
+          - application/manifest+json
     # Keep the LAN range exact and never add Docker's own ranges (172.16.0.0/12,
     # 192.168.16.0/20 and up): relayed outside traffic can appear to come from them.
     internal-only:
