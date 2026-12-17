@@ -27,7 +27,7 @@
   "vikunja"     "3456"
 }}
 {{/* Reachable from any IP. Everything else is limited to internal-only below. */}}
-{{ $public := list "immich" }}
+{{ $public := list "immich" "plex" }}
 
 http:
   routers:
@@ -105,3 +105,12 @@ http:
   serversTransports:
     insecure:
       insecureSkipVerify: true
+
+tls:
+  options:
+    # Applies to every router that doesn't name its own TLS options.
+    default:
+      minVersion: VersionTLS12
+      # Refuse handshakes whose SNI matches no cert (e.g. scanners hitting the
+      # bare IP) instead of answering with Traefik's self-signed default cert.
+      sniStrict: true
